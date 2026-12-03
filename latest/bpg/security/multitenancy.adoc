@@ -512,9 +512,9 @@ If operating correctly, mutating policies will effect the desired changes to inb
 
 === References
 
-* https://github.com/cruise-automation/k-rail[k-rail] Designed to help
-you secure a multi-tenant environment through the enforcement of certain
-policies.
+* https://github.com/open-policy-agent/gatekeeper[OPA Gatekeeper] A
+policy controller that can help you secure a multi-tenant environment
+through the enforcement of policies, such as the examples on this page.
 * https://d1.awsstatic.com/whitepapers/security-practices-for-multi-tenant-saas-apps-using-eks.pdf[Security
 Practices for MultiTenant SaaS Applications using Amazon EKS]
 
@@ -542,27 +542,19 @@ strong isolation is required.
 == Future directions
 
 The Kubernetes community has recognized the current shortcomings of soft
-multi-tenancy and the challenges with hard multi-tenancy. The
-https://github.com/kubernetes-sigs/multi-tenancy[Multi-Tenancy Special
-Interest Group (SIG)] is attempting to address these shortcomings
-through several incubation projects, including Hierarchical Namespace
-Controller (HNC) and Virtual Cluster.
+multi-tenancy and the challenges with hard multi-tenancy. The former
+https://github.com/kubernetes/community/tree/main/archive/wg-multitenancy[Multi-Tenancy
+Working Group] explored these shortcomings through several incubation
+projects, including the Hierarchical Namespace Controller (HNC),
+Virtual Cluster, and the Multi-Tenancy Benchmarks (`kubectl-mtb`).
 
-The HNC proposal (KEP) describes a way to create parent-child
-relationships between namespaces with [policy] object inheritance along
-with an ability for tenant administrators to create sub-namespaces.
-
-The Virtual Cluster proposal describes a mechanism for creating separate
-instances of the control plane services, including the API server, the
-controller manager, and scheduler, for each tenant within the cluster
-(also known as "`Kubernetes on Kubernetes`").
-
-The
-https://github.com/kubernetes-sigs/multi-tenancy/blob/master/benchmarks/README.md[Multi-Tenancy
-Benchmarks] proposal provides guidelines for sharing clusters using
-namespaces for isolation and segmentation, and a command line tool
-https://github.com/kubernetes-sigs/multi-tenancy/blob/master/benchmarks/kubectl-mtb/README.md[kubectl-mtb]
-to validate conformance to the guidelines.
+[NOTE]
+====
+The Kubernetes project has archived the repositories for these
+incubation projects, including the original
+`kubernetes-sigs/multi-tenancy` repository. They are no longer
+maintained, so we do not recommend them for new deployments.
+====
 
 == Multi-cluster management tools and resources
 

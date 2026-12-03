@@ -214,5 +214,4 @@ Refer to the following resources to learn more about best practices for cost opt
 * https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/ContainerInsights.html[Amazon CloudWatch Container Insights]
 * https://aws.amazon.com/blogs/containers/how-to-track-costs-in-multi-tenant-amazon-eks-clusters-using-kubecost/[How to track costs in multi-tenant Amazon EKS clusters using Kubecost]
 * https://kubecost.com/[Kubecost]
-* https://github.com/hjacobs/kube-ops-view[Kube Opsview]
 * https://github.com/rchakode/kube-opex-analytics[Kubernetes Opex Analytics]

@@ -332,11 +332,14 @@ directive.
 Linting can be used to verify that your Dockerfiles are adhering to a
 set of predefined guidelines, e.g. the inclusion of the `USER`
 directive or the requirement that all images be tagged.
-https://github.com/projectatomic/dockerfile_lint[dockerfile_lint] is an
-open source project from RedHat that verifies common best practices and
-includes a rule engine that you can use to build your own rules for
-linting Dockerfiles. It can be incorporated into a CI pipeline, in that
-builds with Dockerfiles that violate a rule will automatically fail.
+https://github.com/hadolint/hadolint[hadolint] is an open source
+Dockerfile linter that checks your Dockerfiles against common best
+practices, such as not running the final image as `root`, and uses
+https://github.com/koalaman/shellcheck[ShellCheck] to lint the shell
+commands in `RUN` instructions. You can ignore rules or adjust their
+severity with a configuration file. It can be incorporated into a CI
+pipeline, in that builds with Dockerfiles that violate a rule will
+automatically fail.
 
 === Build images from Scratch
 
@@ -470,8 +473,6 @@ EKS Security Immersion Workshop - Image Security]
 minimal images
 * https://github.com/goodwithtech/dockle[dockle] Verifies that your
 Dockerfile aligns with best practices for creating secure images
-* https://github.com/projectatomic/dockerfile_lint[dockerfile-lint] Rule
-based linter for Dockerfiles
 * https://github.com/hadolint/hadolint[hadolint] A smart dockerfile
 linter
 * https://github.com/open-policy-agent/gatekeeper[Gatekeeper and OPA] A
