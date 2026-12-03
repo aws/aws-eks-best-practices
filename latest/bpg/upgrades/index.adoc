@@ -175,11 +175,12 @@ and remediate deprecated and removed API usage in your workloads.]
 . xref:node-compatibility[Ensure
 Managed Node Groups, if used, are on the same Kubernetes version
 as the control plane.] EKS managed node groups and nodes created by EKS Fargate Profiles support 2 minor version skew between the control plane and data plane for Kubernetes version 1.27 and below. Starting 1.28 and above, EKS managed node groups and nodes created by EKS Fargate Profiles support 3 minor version skew betweeen control plane and data plane. For example, if your EKS control plane version is 1.28, you can safely use kubelet versions as old as 1.25. If your EKS version is 1.27, the oldest kubelet version you can use is 1.25.
+. Update any add-on that https://docs.aws.amazon.com/eks/latest/userguide/cluster-insights.html[upgrade insights] reports as incompatible with the Kubernetes version you're upgrading to.
 . https://docs.aws.amazon.com/eks/latest/userguide/update-cluster.html[Upgrade
 the cluster control plane using the AWS console or cli.]
 . xref:upgrade-addons[Review
 add-on compatibility.] Upgrade your Kubernetes add-ons and custom
-controllers, as required. You can do this before or after you upgrade the data plane. The Kubernetes https://kubernetes.io/releases/version-skew-policy/#kube-proxy[version skew policy] allows `kube-proxy` to be up to three minor versions older or newer than the `kubelet` on the same node, as long as neither is newer than the control plane.
+controllers, as required. You can do this before or after you upgrade the data plane.
 . https://docs.aws.amazon.com/eks/latest/userguide/install-kubectl.html[Update
 kubectl.]
 . https://docs.aws.amazon.com/eks/latest/userguide/update-managed-node-group.html[Upgrade
