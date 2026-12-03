@@ -34,7 +34,9 @@ The following example shows a https://github.com/fluent/fluentd-docker-image/blo
 
 image::ecr-image.png[]
 
-The output below from `docker image ls` , the size of the fluentd v1.14-windows-ltsc2019-1 is *6.96GB* on disk, but that doesn't mean it downloaded and extracted that amount of data.
+Amazon EKS Windows nodes use containerd as the container runtime, and containerd stores the images that Kubernetes pulls in the `k8s.io` namespace. To list the images on a node, run `ctr -n k8s.io image ls`. Note that `ctr` reports the size of the image content (the compressed layers), not the uncompressed size on disk.
+
+The output below is from `docker image ls` on a node that used the Docker runtime. The size of the fluentd v1.14-windows-ltsc2019-1 is *6.96GB* on disk, but that doesn't mean it downloaded and extracted that amount of data.
 
 In practice, during the pull operation only the *compressed 533.05MB* will be downloaded and extracted.
 

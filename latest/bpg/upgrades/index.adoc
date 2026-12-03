@@ -911,15 +911,16 @@ changelog]
 
 == Specific Guidance on Feature Removals
 
-=== Removal of Dockershim in 1.25 - Use Detector for Docker Socket (DDS)
+=== Removal of Dockershim in 1.24 - Use Detector for Docker Socket (DDS)
 
-The EKS Optimized AMI for 1.25 no longer includes support for
+Kubernetes 1.24 removed Dockershim, and the EKS Optimized AMI for 1.24
+and later no longer includes support for
 Dockershim. If you have a dependency on Dockershim, e.g. you are
 mounting the Docker socket, you will need to remove those dependencies
-before upgrading your worker nodes to 1.25.
+before upgrading your worker nodes to 1.24.
 
 Find instances where you have a dependency on the Docker socket before
-upgrading to 1.25. We recommend using
+upgrading to 1.24. We recommend using
 https://github.com/aws-containers/kubectl-detector-for-docker-socket[Detector
 for Docker Socket (DDS)&#44; a kubectl plugin.].
 
