@@ -179,7 +179,7 @@ as the control plane.] EKS managed node groups and nodes created by EKS Fargate 
 the cluster control plane using the AWS console or cli.]
 . xref:upgrade-addons[Review
 add-on compatibility.] Upgrade your Kubernetes add-ons and custom
-controllers, as required.
+controllers, as required. You can do this before or after you upgrade the data plane. The Kubernetes https://kubernetes.io/releases/version-skew-policy/#kube-proxy[version skew policy] allows `kube-proxy` to be up to three minor versions older or newer than the `kubelet` on the same node, as long as neither is newer than the control plane.
 . https://docs.aws.amazon.com/eks/latest/userguide/install-kubectl.html[Update
 kubectl.]
 . https://docs.aws.amazon.com/eks/latest/userguide/update-managed-node-group.html[Upgrade
