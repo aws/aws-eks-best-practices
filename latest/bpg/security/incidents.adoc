@@ -158,7 +158,7 @@ with the affected Pods/Nodes until the investigation is complete.
 * *Capture the operating system memory*. This will capture the Docker
 daemon (or other container runtime) and its subprocesses per container.
 This can be accomplished using tools like
-https://github.com/504ensicsLabs/LiME[LiME] and
+https://github.com/jtsylve/LiME[LiME] and
 https://www.volatilityfoundation.org/[Volatility], or through
 higher-level tools such as
 https://aws.amazon.com/solutions/implementations/automated-forensics-orchestrator-for-amazon-ec2/[Automated

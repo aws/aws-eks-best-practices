@@ -1389,9 +1389,8 @@ for EKS Pod Identities, see
 https://docs.aws.amazon.com/eks/latest/userguide/pod-id-minimum-sdk.html.
 If you have an application that you can't immediately update with a
 compatible SDK, there are several community-built solutions available
-for assigning IAM roles to Kubernetes pods, including
-https://github.com/jtblin/kube2iam[kube2iam] and
-https://github.com/uswitch/kiam[kiam]. Although AWS doesn't endorse,
+for assigning IAM roles to Kubernetes pods, such as
+https://github.com/jtblin/kube2iam[kube2iam]. Although AWS doesn't endorse,
 condone, nor support the use of these solutions, they are frequently
 used by the community at large to achieve similar results as IRSA and
 EKS Pod Identities.
@@ -1512,7 +1511,6 @@ EKS Blueprints Pattern - Okta Single Sign-On for Amazon EKS Cluster]
 resources, including blogs and tools, for Kubernetes RBAC
 * https://github.com/princespaghetti/actionhero[Action Hero]
 * https://github.com/jtblin/kube2iam[kube2iam]
-* https://github.com/uswitch/kiam[kiam]
 
 
 
