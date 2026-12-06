@@ -104,24 +104,35 @@ With the descheduler it can look at cluster capacity and utilization after pods 
 
 === Karpenter Consolidation
 
-Karpenter takes a "`groupless`" approach to node management. This approach is more flexible for different workload types and requires less up front configuration for cluster administrators. Instead of pre-defining groups and scaling each group as workloads need, Karpenter uses provisioners and node templates to define broadly what type of EC2 instances can be created and settings about the instances as they are created.
+Karpenter takes a "`groupless`" approach to node management. This approach is more flexible for different workload types and requires less up front configuration for cluster administrators. Instead of pre-defining groups and scaling each group as workloads need, Karpenter uses NodePools and NodeClasses to define broadly what type of EC2 instances can be created and settings about the instances as they are created.
 
 Bin packing is the practice of utilizing more of the instance's resources by packing more workloads onto fewer, optimally sized, instances. While this helps to reduce your compute costs by only provisioning resources your workloads use, it has a trade-off. It can take longer to start new workloads because capacity has to be added to the cluster, especially during large scaling events. Consider the balance between cost optimization, performance, and availability when setting up bin packing.
 
-Karpenter can continuously monitor and binpack to improve instance resource utilization and lower your compute costs. Karpenter can also select a more cost efficient worker node for your workload. This can be achieved by turning on "`consolidation`" flag to true in the provisioner (sample code snippet below).  The example below shows an example provisioner that enables consolidation. At the time of writing this guide, Karpenter won't replace a running Spot instance with a cheaper Spot instance. For further details on Karpenter consolidation, refer to https://aws.amazon.com/blogs/containers/optimizing-your-kubernetes-compute-costs-with-karpenter-consolidation/[this blog].
+Karpenter can continuously monitor and binpack to improve instance resource utilization and lower your compute costs. Karpenter can also select a more cost efficient worker node for your workload. This is controlled by the `disruption` block of a NodePool (sample code snippet below). The example below shows a NodePool that consolidates both empty and underutilized nodes. At the time of writing this guide, Karpenter won't replace a running Spot instance with a cheaper Spot instance. For further details on Karpenter consolidation, refer to https://aws.amazon.com/blogs/containers/optimizing-your-kubernetes-compute-costs-with-karpenter-consolidation/[this blog].
 
 [,yaml]
 ----
 apiVersion: karpenter.sh/v1
-kind: Provisioner
+kind: NodePool
 metadata:
   name: enable-binpacking
 spec:
-  consolidation:
-    enabled: true
+  disruption:
+    consolidationPolicy: WhenEmptyOrUnderutilized
+    consolidateAfter: 1m
+  template:
+    spec:
+      nodeClassRef:
+        group: karpenter.k8s.aws
+        kind: EC2NodeClass
+        name: default
+      requirements:
+        - key: "kubernetes.io/os"
+          operator: In
+          values: ["linux"]
 ----
 
-For workloads that might not be interruptible e.g. long running batch jobs without checkpointing, consider annotating pods with the `do-not-evict` annotation. By opting pods out of eviction, you are telling Karpenter that it should not voluntarily remove nodes containing this pod. However, if a `do-not-evict` pod is added to a node while the node is draining, the remaining pods will still evict, but that pod will block termination until it is removed. In either case, the node will be cordoned to prevent additional work from being scheduled on the node. Below is an example showing how set the annotation:
+For workloads that might not be interruptible e.g. long running batch jobs without checkpointing, consider annotating pods with the `karpenter.sh/do-not-disrupt` annotation. By opting pods out of eviction, you are telling Karpenter that it should not voluntarily remove nodes containing this pod. However, if a `do-not-disrupt` pod is added to a node while the node is draining, the remaining pods will still evict, but that pod will block termination until it is removed. In either case, the node will be cordoned to prevent additional work from being scheduled on the node. Below is an example showing how set the annotation:
 
 [source,yaml,highlight=8]
 ----
@@ -132,7 +143,7 @@ metadata:
   labels:
     environment: production
   annotations:
-    "karpenter.sh/do-not-evict": "true"
+    "karpenter.sh/do-not-disrupt": "true"
 spec:
   containers:
   - name: nginx
@@ -169,7 +180,7 @@ spec:
 
 AWS resource https://docs.aws.amazon.com/tag-editor/latest/userguide/tagging.html[tags] are used to organize your resources, and to track your AWS costs on a detailed level. They do not directly correlate with Kubernetes labels for cost tracking. It's recommended to start with Kubernetes resource labeling and utilize tools like https://aws.amazon.com/blogs/containers/aws-and-kubecost-collaborate-to-deliver-cost-monitoring-for-eks-customers/[Kubecost] to get infrastructure cost reporting based on Kubernetes labels on pods, namespaces etc.
 
-Worker nodes need to have tags to show billing information in AWS Cost Explorer. With Cluster Autoscaler, tag your worker nodes inside a managed node group using https://docs.aws.amazon.com/eks/latest/userguide/launch-templates.html[launch template]. For self managed node groups, tag your instances using https://docs.aws.amazon.com/autoscaling/ec2/userguide/ec2-auto-scaling-tagging.html[EC2 auto scaling group]. For instances provisioned by Karpenter, tag them using https://karpenter.sh/docs/concepts/nodeclasses/#spectags[spec.tags in the node template].
+Worker nodes need to have tags to show billing information in AWS Cost Explorer. With Cluster Autoscaler, tag your worker nodes inside a managed node group using https://docs.aws.amazon.com/eks/latest/userguide/launch-templates.html[launch template]. For self managed node groups, tag your instances using https://docs.aws.amazon.com/autoscaling/ec2/userguide/ec2-auto-scaling-tagging.html[EC2 auto scaling group]. For instances provisioned by Karpenter, tag them using https://karpenter.sh/docs/concepts/nodeclasses/#spectags[spec.tags in the EC2NodeClass].
 
 === Multi-tenant clusters
 
@@ -179,9 +190,9 @@ Isolating workloads at a node level can be more expensive, but it may be possibl
 
 Shared clusters may also have cluster level resource constraints such as IP exhaustion, Kubernetes service limits, or API scaling requests. You should review the https://docs.aws.amazon.com/eks/latest/best-practices/scale-control-plane.html[scalability best practices guide] to make sure your clusters avoid these limits.
 
-You can isolate resources at a namespace or Karpenter provisioner level. https://kubernetes.io/docs/concepts/policy/resource-quotas/[Resource Quotas] provide a way to set limits on how many resources workloads in a namespace can consume. This can be a good initial guard rail but it should be continually evaluated to make sure it doesn't artificially restrict workloads from scaling.
+You can isolate resources at a namespace or Karpenter NodePool level. https://kubernetes.io/docs/concepts/policy/resource-quotas/[Resource Quotas] provide a way to set limits on how many resources workloads in a namespace can consume. This can be a good initial guard rail but it should be continually evaluated to make sure it doesn't artificially restrict workloads from scaling.
 
-Karpenter provisioners can https://karpenter.sh/docs/concepts/nodepools/#speclimitsresources[set limits on some of the consumable resources] in a cluster (e.g. CPU, GPU), but you will need to configure tenant applications to use the appropriate provisioner. This can prevent a single provisioner from creating too many nodes in a cluster, but it should be continually evaluated to make sure the limit isn't set too low and in turn, prevent workloads from scaling.
+Karpenter NodePools can https://karpenter.sh/docs/concepts/nodepools/#speclimits[set limits on some of the consumable resources] in a cluster (e.g. CPU, GPU), but you will need to configure tenant applications to use the appropriate NodePool. This can prevent a single NodePool from creating too many nodes in a cluster, but it should be continually evaluated to make sure the limit isn't set too low and in turn, prevent workloads from scaling.
 
 === Scheduled Autoscaling
 
@@ -204,20 +215,26 @@ The https://aws.amazon.com/ec2/spot/[spot] capacity type provisions EC2 instance
 
 Spot compute should use a wide variety of instance types to reduce the likelihood of not having spot capacity available. Instance interruptions need to be handled to safely shutdown nodes. Nodes provisioned with Karpenter or part of a Managed Node Group automatically support https://docs.aws.amazon.com/eks/latest/best-practices/karpenter.html[instance interruption notifications]. If you are using self-managed nodes you will need to run the https://github.com/aws/aws-node-termination-handler[node termination handler] separately to gracefully shutdown spot instances.
 
-It is possible to balance spot and on-demand instances in a single cluster. With Karpenter you can create https://karpenter.sh/docs/concepts/scheduling/#on-demandspot-ratio-split[weighted provisioners] to achieve a balance of different capacity types. With Cluster Autoscaler you can create https://aws.amazon.com/blogs/containers/amazon-eks-now-supports-provisioning-and-managing-ec2-spot-instances-in-managed-node-groups/[mixed node groups with spot and on-demand or reserved instances].
+It is possible to balance spot and on-demand instances in a single cluster. With Karpenter you can create https://karpenter.sh/docs/concepts/scheduling/#on-demandspot-ratio-split[weighted NodePools] to achieve a balance of different capacity types. With Cluster Autoscaler you can create https://aws.amazon.com/blogs/containers/amazon-eks-now-supports-provisioning-and-managing-ec2-spot-instances-in-managed-node-groups/[mixed node groups with spot and on-demand or reserved instances].
 
-Here is an example of using Karpenter to prioritize Spot instances ahead of On-Demand instances. When creating a provisioner, you can specify either Spot, On-Demand, or both (as shown below). When you specify both, and if the pod does not explicitly specify whether it needs to use Spot or On-Demand, then Karpenter prioritizes Spot when provisioning a node with https://aws.amazon.com/blogs/compute/introducing-price-capacity-optimized-allocation-strategy-for-ec2-spot-instances/[price-capacity-optimization allocation strategy] .
+Here is an example of using Karpenter to prioritize Spot instances ahead of On-Demand instances. When creating a NodePool, you can specify either Spot, On-Demand, or both (as shown below). When you specify both, and if the pod does not explicitly specify whether it needs to use Spot or On-Demand, then Karpenter prioritizes Spot when provisioning a node with https://aws.amazon.com/blogs/compute/introducing-price-capacity-optimized-allocation-strategy-for-ec2-spot-instances/[price-capacity-optimization allocation strategy] .
 
 ----
 apiVersion: karpenter.sh/v1
-kind: Provisioner
+kind: NodePool
 metadata:
   name: spot-prioritized
 spec:
-  requirements:
-    - key: "karpenter.sh/capacity-type"
-      operator: In
-        values: ["spot", "on-demand"]
+  template:
+    spec:
+      nodeClassRef:
+        group: karpenter.k8s.aws
+        kind: EC2NodeClass
+        name: default
+      requirements:
+        - key: "karpenter.sh/capacity-type"
+          operator: In
+          values: ["spot", "on-demand"]
 
 ----
 
@@ -273,21 +290,27 @@ Fargate cannot benefit from bin packing or CPU over provisioning because the bou
 
 Another way to save money on your compute infrastructure is to use more efficient compute for the workload. This can come from more performant general purpose compute like https://aws.amazon.com/ec2/graviton/[Graviton processors] which are up to 20% cheaper and 60% more energy efficient than x86--or workload specific accelerators such as GPUs and https://aws.amazon.com/ec2/instance-types/f1/[FPGAs]. You will need to build containers that can https://aws.amazon.com/blogs/containers/how-to-build-your-containers-for-arm-and-save-with-graviton-and-spot-instances-on-amazon-ecs/[run on arm architecture] and https://aws.amazon.com/blogs/compute/running-gpu-accelerated-kubernetes-workloads-on-p3-and-p2-ec2-instances-with-amazon-eks/[set up nodes with the right accelerators] for your workloads.
 
-EKS has the ability to run clusters with mixed architecture (e.g. amd64 and arm64) and if your containers are compiled for multiple architectures you can take advantage of Graviton processors with Karpenter by allowing both architectures in your provisioner. To keep consistent performance, however, it is recommended you keep each workload on a single compute architecture and only use different architecture if there is no additional capacity available.
+EKS has the ability to run clusters with mixed architecture (e.g. amd64 and arm64) and if your containers are compiled for multiple architectures you can take advantage of Graviton processors with Karpenter by allowing both architectures in your NodePool. To keep consistent performance, however, it is recommended you keep each workload on a single compute architecture and only use different architecture if there is no additional capacity available.
 
-Provisioners can be configured with multiple architectures and workloads can also request specific architectures in their workload specification.
+NodePools can be configured with multiple architectures and workloads can also request specific architectures in their workload specification.
 
 [,yaml]
 ----
 apiVersion: karpenter.sh/v1
-kind: Provisioner
+kind: NodePool
 metadata:
   name: default
 spec:
-  requirements:
-  - key: "kubernetes.io/arch"
-    operator: In
-    values: ["arm64", "amd64"]
+  template:
+    spec:
+      nodeClassRef:
+        group: karpenter.k8s.aws
+        kind: EC2NodeClass
+        name: default
+      requirements:
+        - key: "kubernetes.io/arch"
+          operator: In
+          values: ["arm64", "amd64"]
 ----
 
 With Cluster Autoscaler you will need to create a node group for Graviton instances and set https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/[node tolerations on your workload] to utilize the new capacity.
