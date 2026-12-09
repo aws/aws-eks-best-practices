@@ -46,7 +46,7 @@ Use Karpenter's https://docs.aws.amazon.com/eks/latest/best-practices/karpenter.
 
 === Remove underutilized nodes
 
-You can remove nodes when they have no running workloads using the scale down threshold in the Kubernetes Cluster Autoscaler with the https://github.com/kubernetes/autoscaler/blob/master/cluster-autoscaler/FAQ.md#how-does-scale-down-work[`--scale-down-utilization-threshold`] or in Karpenter you can use the `ttlSecondsAfterEmpty` provisioner setting.
+You can remove nodes when they have no running workloads using the scale down threshold in the Kubernetes Cluster Autoscaler with the https://github.com/kubernetes/autoscaler/blob/master/cluster-autoscaler/FAQ.md#how-does-scale-down-work[`--scale-down-utilization-threshold`] or in Karpenter you can set `consolidationPolicy: WhenEmpty` in the `disruption` block of a NodePool. Karpenter then removes a node after it has been empty for the `consolidateAfter` duration.
 
 === Use pod disruption budgets and safe node shutdown
 

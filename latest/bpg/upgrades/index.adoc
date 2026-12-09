@@ -767,10 +767,10 @@ nodes].
 == Enable node expiry for Karpenter managed nodes
 
 One way Karpenter implements node upgrades is using the concept of node
-expiry. This reduces the planning required for node upgrades. When you
-set a value for **ttlSecondsUntilExpired **in your provisioner, this
-activates node expiry. After nodes reach the defined age in seconds,
-they're safely drained and deleted. This is true even if they're in use,
+expiry. This reduces the planning required for node upgrades. The
+`spec.template.spec.expireAfter` field of a NodePool sets the maximum
+node lifetime (Karpenter sets it to `720h` by default). After nodes reach
+the defined age, they're safely drained and deleted. This is true even if they're in use,
 allowing you to replace nodes with newly provisioned upgraded instances.
 When a node is replaced, Karpenter uses the latest EKS-optimized AMIs.
 For more information, see
@@ -782,17 +782,19 @@ excessive workload disruption, define a
 https://kubernetes.io/docs/tasks/run-application/configure-pdb/[pod
 disruption budget], as shown in Kubernetes documentation.
 
-If you configure **ttlSecondsUntilExpired **on a provisioner, this
-applies to existing nodes associated with the provisioner.
+If you change `expireAfter` on a NodePool, existing nodes keep their
+original value. Karpenter marks them as drifted and replaces them with
+nodes that use the new value.
 
 == Use Drift feature for Karpenter managed nodes
 
 https://karpenter.sh/docs/concepts/disruption/#drift[Karpenter's
 Drift feature] can automatically upgrade the Karpenter-provisioned nodes
-to stay in-sync with the EKS control plane. Karpenter Drift currently
-needs to be enabled using a
-https://karpenter.sh/docs/reference/settings/#feature-gates[feature
-gate]. Karpenter's default configuration uses the latest EKS-Optimized
+to stay in-sync with the EKS control plane. In Karpenter v1, Drift is
+stable and always enabled; you can limit how many nodes it replaces at
+once with
+https://karpenter.sh/docs/concepts/disruption/#nodepool-disruption-budgets[disruption
+budgets]. Karpenter's default configuration uses the latest EKS-Optimized
 AMI for the same major and minor version as the EKS cluster's control
 plane.
 
