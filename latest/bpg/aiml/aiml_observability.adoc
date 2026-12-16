@@ -185,41 +185,27 @@ for epoch in range(20):
 
 **Prometheus and Grafana Example**
 
-This sample demonstrates how to instrument your training application to expose `gpu_memory_usage_bytes`` as a histogram using the Prometheus client library in Python. 
+This sample uses the Prometheus Python client to record the bytes occupied by PyTorch tensors on the current GPU after each training epoch. It uses `torch.cuda.memory_allocated()` for `gpu_memory_usage_bytes`. Adding `torch.cuda.memory_reserved()` would count allocated memory twice.
 
-[source,json,subs="verbatim,attributes"]
+[source,python,subs="verbatim,attributes"]
 ----
-from prometheus_client import Histogram
-from prometheus_client import start_http_server
-import pynvml
+import torch
+from prometheus_client import Histogram, start_http_server
 
 start_http_server(8080)
 memory_usage = Histogram(
     'gpu_memory_usage_bytes',
-    'GPU memory usage during training',
+    'GPU memory allocated to PyTorch tensors during training',
     ['gpu_index'],
     buckets=[1e9, 2e9, 4e9, 8e9, 16e9, 32e9]
 )
 
-# Function to get GPU memory usage
-def get_gpu_memory_usage():
+# Example usage in a training loop
+for epoch in range(20):
+    # Your model training code would go here
     if torch.cuda.is_available():
-        # Get the current GPU device
         device = torch.cuda.current_device()
-        
-        # Get memory usage in bytes
-        memory_allocated = torch.cuda.memory_allocated(device)
-        memory_reserved = torch.cuda.memory_reserved(device)
-        
-        # Total memory usage (allocated + reserved)
-        total_memory = memory_allocated + memory_reserved
-        
-        return device, total_memory
-    else:
-        return None, 0
-
-# Get GPU memory usage
-gpu_index, memory_used = get_gpu_memory_usage()
+        memory_usage.labels(gpu_index=device).observe(torch.cuda.memory_allocated(device))
 ----
 
 [#track-inference-request-duration-for-real-time-online-inference]
