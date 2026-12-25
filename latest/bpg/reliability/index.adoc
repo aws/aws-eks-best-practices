@@ -79,7 +79,7 @@ https://docs.aws.amazon.com/eks/latest/userguide/managed-node-groups.html[Manage
 node groups] automate the provisioning and lifecycle management of EC2
 nodes. You can use the EKS API (using EKS console, AWS API, AWS CLI,
 CloudFormation, Terraform, or `eksctl`), to create, scale, and upgrade
-managed nodes. Managed nodes run EKS-optimized Amazon Linux 2 EC2
+managed nodes. Managed nodes run EKS-optimized Amazon Linux 2023 EC2
 instances in your account, and you can install custom software packages
 by enabling SSH access. When you provision managed nodes, they run as
 part of an EKS-managed Auto Scaling Group that can span multiple
