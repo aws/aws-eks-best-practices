@@ -210,7 +210,7 @@ Running a 7B model at full BF16 on CPU is impractical; running it at Q4 quantiza
 
 *Why quantization matters for CPU inference.* CPU inference is memory-bandwidth bound, not compute-bound. During the decode phase (generating tokens one at a time), the model's entire weights are read from RAM for every token produced. The CPU spends most of its time waiting for data to arrive from memory, not doing math. A 7B model at BF16 is roughly 14GB; at Q4_K_M, it shrinks to about 4GB. Since the bottleneck is moving bytes from RAM to the CPU cores, a model that is 3.5x smaller reads 3.5x faster, which translates almost directly to 3.5x faster token generation. This is why quantization is the single most impactful optimization for CPU inference, and why newer CPU generations with more memory channels produce faster inference even at the same clock speed.
 
-We recommend building your inference engine with architecture-optimized backends (ARM NEON/SVE2 for arm64, AVX-512/AMX for x86), setting thread count equal to the vCPU count, and selecting Q4_K_M or Q8_0 quantization formats.
+We recommend building your inference engine with architecture-optimized backends (ARM NEON/SVE2 for arm64, AVX-512/AMX for x86), setting thread count equal to the number of vCPUs available to the pod, and selecting Q4_K_M or Q8_0 quantization formats.
 
 [cols="1,2,2,2", options="header"]
 |===
@@ -261,19 +261,17 @@ ML libraries (PyTorch, ONNX Runtime, MKL, OpenBLAS) spawn as many threads as the
 [source,yaml]
 ----
 env:
-  - name: OMP_NUM_THREADS
+  - name: OMP_NUM_THREADS          # PyTorch and other OpenMP libraries
     value: "2"          # match your cpu request (2000m = 2 threads)
   - name: MKL_NUM_THREADS
     value: "2"
   - name: OPENBLAS_NUM_THREADS
     value: "2"
-  - name: INTRA_OP_NUM_THREADS    # PyTorch / ONNX Runtime
-    value: "2"
-  - name: NUM_INTER_THREADS
-    value: "1"          # keep inter-op parallelism minimal
 ----
 
-Set each value equal to or below your CPU request. For pods with 4+ cores, benchmark starting at 2-4 threads. Many small models perform better with fewer threads due to cache efficiency. If you use HPA with many thin pods, 1-2 threads per pod almost always wins.
+ONNX Runtime does not read these variables in its default build. Set `SessionOptions.intra_op_num_threads` in your application code instead. PyTorch has no environment variable for inter-op threads, so call `torch.set_num_interop_threads(1)` at startup to keep inter-op parallelism minimal. For the llama.cpp server, set `LLAMA_ARG_THREADS` or pass `--threads`.
+
+Set each value equal to or below your CPU request. For pods with 4+ cores, benchmark starting at 2-4 threads. Many small models perform better with fewer threads due to cache efficiency. If you use HPA with many thin pods, 1-2 threads per pod almost always wins. If you set a CPU limit, keep the total thread count at or below it: PyTorch and ONNX Runtime do not take the limit into account when they choose a default thread count.
 
 === Scheduling and cost optimization
 
